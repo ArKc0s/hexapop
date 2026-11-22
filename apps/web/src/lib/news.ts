@@ -4,6 +4,14 @@ export interface News { id: number; version: string; date: string; title: string
 
 export const NEWS: News[] = [
   {
+    id: 16, version: "1.15.4", date: "2026-11-22", title: "Hexa t'explique le jeu",
+    items: [
+      "Nouveau « Comment jouer » en bas de l'accueil : le jeu en 5 cartes (les étoiles, les médailles, Continuer, le défi, Entre amis).",
+      "Entre amis, les règles du mode s'affichent la première fois que tu entres dans un salon de duel, d'équipe ou de soirée, et restent à un clic avec « Comment ça se joue ? ».",
+      "Pour les nouveaux joueurs, Hexa explique chaque chose au moment où elle arrive pendant les premières parties, sans tutoriel à passer.",
+    ],
+  },
+  {
     id: 15, version: "1.15.3", date: "2026-11-19", title: "Moins de répétitions",
     items: [
       "Le défi du jour évite les départements des jours précédents : ils peuvent revenir, mais rarement dès le lendemain. Tu en verras beaucoup plus de différents chaque semaine.",
