@@ -16,6 +16,8 @@
   import { latestNews, markNewsSeen, newsSeen } from "../lib/news.ts";
   import { sound } from "../lib/sound.svelte.ts";
   import { install } from "../lib/install.svelte.ts";
+  import HowTo from "../lib/ui/HowTo.svelte";
+  import { slides } from "../lib/howto.ts";
 
   const all = DEPARTEMENTS.map((d) => d.code);
   const p = $derived(profile.data);
@@ -60,6 +62,8 @@
 
   const hello = $derived.by(() => {
     if (!p.stats.games) return "Salut ! Moi c'est Hexa. Ta première séance t'attend : 2 minutes, promis.";
+    // Après les premières séances, Hexa fait découvrir le défi (les autres portes viennent ensuite).
+    if (p.stats.games >= 2 && p.stats.games <= 5 && !p.stats.dailyPlayed && session.online) return "Tu connais le Défi du jour ? 10 départements, les mêmes pour tout le monde, un seul essai. Ou continue ta séance, à toi de voir !";
     if (seance.kind === "revision") return `${seance.reviews} département${seance.reviews > 1 ? "s" : ""} à revoir sur ta carte : on fait une séance de révisions ?`;
     if (streak > 0 && !playedToday) return `Une séance aujourd'hui pour garder ta série de ${streak} jour${streak > 1 ? "s" : ""} !`;
     if (seance.expert && seance.region) return `Toute la région ${seance.region.nom} a ses étoiles : place à l'expert (sous-préfectures et voisins), pour l'or !`;
@@ -72,6 +76,8 @@
   const newsDot = (() => { if (newsSeen() >= latestNews) return false; if (!profile.data.stats.games) { markNewsSeen(); return false; } return true; })();
   /** Invité qui a déjà joué : Hexa rappelle, sans bloquer, que sa progression n'est que sur cet appareil. */
   const guestStake = $derived(session.ready && session.online && !session.me && !signup.never && p.stats.games > 0 ? stakeOf(p).text : "");
+
+  let howto = $state(false);
 
   function play() {
     sound.play("tap");
@@ -174,6 +180,7 @@
       <nav class="menu" aria-label="Plus">
         <button onclick={() => nav.go({ name: "album" })}>Album <span>{medalCount(p, 1)}/101</span></button>
         <button onclick={() => nav.go({ name: "hof" })}>Hall of Fame</button>
+        <button onclick={() => (howto = true)}>Comment jouer</button>
         <button onclick={() => nav.go({ name: "news" })}>Nouveautés{#if newsDot}<i class="dot" aria-label="(nouveau)"></i>{/if}</button>
         <span class="end">
         <button class="soft" onclick={() => nav.go({ name: "legal", doc: "apropos" })}>À propos</button>
@@ -207,6 +214,7 @@
   </section>
 
 </main>
+{#if howto}<HowTo slides={slides("jeu")} onclose={() => (howto = false)} />{/if}
 {/if}
 
 <style>

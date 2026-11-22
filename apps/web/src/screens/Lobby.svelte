@@ -5,6 +5,9 @@
   import { session } from "../lib/api.svelte.ts";
   import GameSheet from "../lib/ui/GameSheet.svelte";
   import { nav } from "../lib/nav.svelte.ts";
+  import HowTo from "../lib/ui/HowTo.svelte";
+  import { slides, type Topic } from "../lib/howto.ts";
+  import { markTip, tipSeen } from "../lib/tips.ts";
 
   let { join }: { join?: string } = $props();
 
@@ -42,6 +45,17 @@
     try { await navigator.clipboard.writeText(link); copied = true; setTimeout(() => (copied = false), 2000); } catch { /* refusé */ }
   }
   function leave() { live.leave(); nav.go({ name: "home" }); }
+  // Règles du mode : montrées d'elles-mêmes la première fois qu'on entre dans un salon de ce type (on attend ses amis,
+  // on a le temps de lire), puis à la demande.
+  const topic = $derived<Topic | null>(room && (room.kind === "duel" || room.kind === "coop" || room.kind === "plateau") ? room.kind : null);
+  let rulesOpen = $state(false);
+  $effect(() => {
+    if (!topic || tipSeen(`regles.${topic}`)) return;
+    markTip(`regles.${topic}`);
+    rulesOpen = true;
+  });
+  const MODE_NAME: Record<Topic, string> = { jeu: "Hexa", duel: "Duel", coop: "En équipe", plateau: "Soirée plateau" };
+
   /** Rendre la soirée publique déclenche une annonce sur Discord (avec mention) : on demande confirmation. */
   let askPublic = $state(false);
 </script>
@@ -109,7 +123,7 @@
       </section>
 
       <section class="card rules">
-        <h2 class="k">Règles{isHost ? "" : " · choisies par l'hôte"}</h2>
+        <div class="rh"><h2 class="k">Règles{isHost ? "" : " · choisies par l'hôte"}</h2>{#if topic}<button class="link" onclick={() => (rulesOpen = true)}>Comment ça se joue ?</button>{/if}</div>
         <div class="rule"><span>Réponses</span><div class="seg">
           <button class:on={room.settings.input === "libre"} disabled={!isHost} onclick={() => set({ input: "libre" })}>Au clavier</button>
           <button class:on={room.settings.input === "choix"} disabled={!isHost} onclick={() => set({ input: "choix" })}>4 choix</button></div></div>
@@ -144,6 +158,10 @@
     </div>
   {/if}
 </main>
+
+{#if rulesOpen && topic}
+  <HowTo slides={slides(topic, { elimination: room?.settings.elimination })} title="{MODE_NAME[topic]} · comment ça se joue" onclose={() => (rulesOpen = false)} />
+{/if}
 
 {#if askPublic && room}
   <GameSheet title="Annoncer la soirée sur Discord ?" mood="wow" seeThrough primary="Garder la soirée privée" onprimary={() => (askPublic = false)} secondary="Oui, l'annoncer" onsecondary={() => { askPublic = false; set({ public: true }); }}>
@@ -186,6 +204,9 @@
   .host { font-size: 11px; font-weight: 900; text-transform: uppercase; letter-spacing: .06em; background: var(--ink); color: #fff; border-radius: 999px; padding: 2px 7px; }
   .av { width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; font-weight: 900; font-size: 13px; background: var(--blue); color: #fff; }
   .rules { display: flex; flex-direction: column; gap: 10px; }
+  .rh { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+  .rh h2 { margin: 0; }
+  .rh .link { font-size: 14px; }
   .rule { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; font-weight: 800; }
   .opts { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
   .opts .chip:disabled { cursor: default; }

@@ -225,6 +225,8 @@ Le gros bouton **Continuer**, la carte « Ta France » en héros avec le pourcen
 2. Première séance tout de suite : son département d'abord (« Chez toi », sûrement su), puis les départements autour à deviner, un rappel en fin de séance pour ceux ratés. De 4 à 8 questions selon ce qu'il sait déjà.
 3. Fin de séance : « 4 étoiles ! Ta France : 1 % », sa région commence à se colorer, la série démarre.
 
+**Expliquer sans tutoriel** : pas de carrousel au premier lancement (on le passerait sans lire). Pendant les 3 premières parties, Hexa explique chaque mécanique **la première fois qu'elle se présente**, une bulle par question au plus, une seule fois chacune : ce qu'on demande pour un département, « Nouveau · devine ! », puis le passage au clavier. Au bilan de la première séance : les 3 étoiles, et pourquoi elles pâlissent. Le carrousel « Comment jouer » (5 cartes) reste accessible depuis l'accueil. Entre amis, les règles du mode (duel, équipe, soirée, battle royale) s'ouvrent seules à la première entrée dans un salon de ce type, quand on attend ses amis et qu'on a le temps de lire, puis restent à un clic (« Comment ça se joue ? »). Après 2 parties, si le joueur n'a jamais fait le défi, Hexa le lui propose sur l'accueil.
+
 **Après la première séance** : la proposition de sauvegarder (compte), puis d'activer les rappels (« on te dit quand tes étoiles pâlissent »).
 
 **Le lendemain** : notification « 3 étoiles pâlissent + le défi n° 42 est arrivé ». Continuer → révisions d'abord, puis la suite ; son premier défi est en Découverte, à sa portée.

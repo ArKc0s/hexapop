@@ -19,6 +19,9 @@
   import PushCard from "../lib/ui/PushCard.svelte";
   import { api, session } from "../lib/api.svelte.ts";
   import type { InputMode } from "@hexa/game";
+  import HowTo from "../lib/ui/HowTo.svelte";
+  import { slides } from "../lib/howto.ts";
+  import { markTip, tipSeen } from "../lib/tips.ts";
 
   let { play, results, rewards, input }: { play: PlayScreen; questions: Question[]; results: RoundResult[]; rewards: Rewards; input?: InputMode } = $props();
 
@@ -78,6 +81,12 @@
   const passed = tripEvents(profile.data.xp - r.xp, profile.data.xp);
   const regionName = r.stars ? TOUR.get(r.stars.region)?.nom : null;
   const next = play.mode === "tour" ? nextTourRegion(profile.data) : null;
+
+  // Première séance terminée : Hexa explique ce qu'on vient de gagner et pourquoi revenir (une seule fois).
+  // svelte-ignore state_referenced_locally
+  const firstBilan = play.mode === "seance" && profile.data.stats.games <= 2 && !tipSeen("bilan");
+  if (firstBilan) markTip("bilan");
+  let howto = $state(false);
 
   const mood = perfect === results.length ? "wow" : perfect >= results.length / 2 ? "happy" : "think";
   const headline = r.stars && r.stars.after > r.stars.before ? (r.stars.after === 3 ? "Région maîtrisée !" : "Nouvelle étoile !")
@@ -143,6 +152,16 @@
       {/if}
     </div>
 
+    {#if firstBilan}
+      <div class="explain">
+        <Mascot mood="happy" size={44} />
+        <div>
+          <p>Chaque département a <b>3 étoiles</b> : le placer, son numéro, sa préfecture. Elles <b>pâlissent</b> si tu ne les revois pas : reviens demain, Continuer te fera réviser au bon moment.</p>
+          <button class="link" onclick={() => (howto = true)}>Tout comprendre en 1 minute</button>
+        </div>
+      </div>
+    {/if}
+
     <div class="cta">
       {#if play.mode === "seance"}
         <button class="btn big" onclick={() => startSeance()}>Séance suivante</button>
@@ -169,7 +188,13 @@
   </section>
 </main>
 
+{#if howto}<HowTo slides={slides("jeu")} onclose={() => (howto = false)} />{/if}
+
 <style>
+  .explain { width: min(460px, 100%); display: flex; gap: 12px; align-items: flex-start; text-align: left; background: #fff4c2; border-radius: 18px; padding: 12px 14px; box-shadow: inset 0 0 0 2px var(--yellow); }
+  .explain > div { display: flex; flex-direction: column; gap: 6px; align-items: flex-start; }
+  .explain p { font-weight: 600; font-size: 14.5px; line-height: 1.4; }
+  .explain b { font-weight: 900; }
   .res { --w: 1240px; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 28px; align-items: start; }
   .hero { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 12px; padding: 10px 0; }
   .head { display: flex; align-items: center; gap: 12px; }

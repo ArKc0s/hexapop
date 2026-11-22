@@ -6,6 +6,7 @@
   import Mascot from "./ui/Mascot.svelte";
   import Icon from "./ui/Icon.svelte";
   import { sound } from "./sound.svelte.ts";
+  import { markTip, tipSeen } from "./tips.ts";
 
   interface Props {
     q: Question;
@@ -29,8 +30,10 @@
     paused?: boolean;
     /** Solo : kilomètres gagnés avec cette réponse, affichés à la place des points (qui ne servent qu'à plusieurs). */
     km?: number;
+    /** Premières parties : Hexa explique chaque mécanique la première fois qu'elle se présente (une bulle, une seule fois). */
+    coach?: boolean;
   }
-  let { q, result = null, startedAt, onsubmit, action, children, history = {}, combo = 0, answerMode, onmode, paused = false, km }: Props = $props();
+  let { q, result = null, startedAt, onsubmit, action, children, history = {}, combo = 0, answerMode, onmode, paused = false, km, coach = false }: Props = $props();
   /** Propositions affichées pour un champ (aucune en mode clavier). */
   /** Première rencontre (département nouveau, ou ses facettes expert) : se tromper ne coûte rien, la correction apprend. */
   const fresh = $derived(q.tag === "new" || q.tag === "expert");
@@ -215,6 +218,27 @@
     return Array.isArray(v) ? (v.length ? v.join(", ") : "aucune") : v;
   }
   const coarse = typeof window !== "undefined" && window.matchMedia("(pointer: coarse)").matches;
+  // Bulle d'Hexa : au plus une par question, chacune une seule fois. Le composant est recréé à chaque question.
+  const ASK: Partial<Record<Field, string>> = { nom: "son nom", numero: "son numéro", prefecture: "sa préfecture" };
+  function list(xs: string[]) { return xs.length > 1 ? `${xs.slice(0, -1).join(", ")} et ${xs.at(-1)}` : xs[0] ?? ""; }
+  // svelte-ignore state_referenced_locally
+  const tip: { id: string; text: string } | null = (() => {
+    if (!coach || result) return null;
+    const asks = q.fields.map((f) => ASK[f]).filter((x): x is string => !!x);
+    const place = has("carte");
+    if (!tipSeen("tour") && asks.length + (place ? 1 : 0) > 1) {
+      const todo = place ? `place-le sur la carte, puis trouve ${list(asks)}` : `trouve ${list(asks)}`;
+      return { id: "tour", text: `${q.tag === "home" ? "On commence par chez toi ! " : ""}Pour chaque département : ${todo}. Réponds à tout, puis touche Valider.` };
+    }
+    if (!tipSeen("new") && q.tag === "new")
+      return { id: "new", text: "Un département que tu n'as jamais vu : devine ! Se tromper ne coûte rien, la correction te l'apprend." };
+    if (!tipSeen("clavier") && tipSeen("tour") && q.index >= 3 && onmode && canSwitch && answerMode === "choix")
+      return { id: "clavier", text: "Les propositions t'aident à démarrer. Quand tu te sens prêt, touche « Au clavier » en haut : tu peux changer à tout moment." };
+    return null;
+  })();
+  let tipOpen = $state(!!tip);
+  if (tip) markTip(tip.id);
+
   const mapHelp = $derived(result ? "" : mapTarget !== "carte" ? "" : sel ? `Placé ! Tu peux changer en ${coarse ? "touchant" : "cliquant"} un autre département.` : coarse ? "Touche la région, puis le département. Pince pour zoomer." : "Clique le département sur la carte.");
 </script>
 
@@ -252,6 +276,14 @@
       <div class="bar"><span style="transform:scaleX({remaining / q.durationMs})"></span></div>
       <span class="secs tabnum">{result ? "" : Math.ceil(remaining / 1000) + " s"}</span>
     </div>
+
+    {#if tip && tipOpen && !result}
+      <div class="coach" role="note">
+        <Mascot mood="happy" size={34} />
+        <p>{tip.text}</p>
+        <button class="cx" onclick={() => (tipOpen = false)} aria-label="Fermer le conseil"><Icon name="cross" size={13} /></button>
+      </div>
+    {/if}
 
     <div class="clue" class:has-sw={!!(answerMode && onmode && !result && canSwitch)}>
       {#if answerMode && onmode && !result && canSwitch}
@@ -461,6 +493,10 @@
   .sw.subject { background: var(--yellow); }
   .nerr { color: var(--pink-d); font-weight: 700; font-size: 14px; animation: shake .3s; }
   .react { display: flex; align-items: center; gap: 12px; }
+  /* Conseil d'Hexa (premières parties) */
+  .coach { display: flex; align-items: flex-start; gap: 10px; background: #fff4c2; border-radius: 16px; padding: 9px 8px 9px 10px; box-shadow: inset 0 0 0 2px var(--yellow); animation: pop-in .25s; }
+  .coach p { flex: 1; font-weight: 700; font-size: 14.5px; line-height: 1.3; }
+  .cx { flex: none; border: 0; background: none; width: 26px; height: 26px; border-radius: 999px; display: grid; place-items: center; cursor: pointer; color: var(--soft); }
   .react .bubble { flex: 1; }
   .pts { font-family: var(--f-pop); font-size: 30px; color: var(--blue); animation: pop-in .4s cubic-bezier(.2, 1.6, .4, 1); }
   .pts.zero { color: var(--soft); }
@@ -502,6 +538,8 @@
     .kicker { font-size: 13px; }
     .fields { gap: 8px; }
     .f { gap: 4px; }
+    .coach { padding: 7px 6px 7px 8px; gap: 8px; }
+    .coach p { font-size: 13.5px; }
     /* « Sur la carte » sur une seule ligne */
     .f.carte { flex-direction: row; align-items: baseline; gap: 8px; flex-wrap: wrap; }
     .f.carte .state { font-size: 15px; }

@@ -12,6 +12,8 @@
   import { sound } from "../lib/sound.svelte.ts";
 
   let props: Omit<PlayScreen, "name"> = $props();
+  /** Premières parties : Hexa explique le jeu au fil des questions (bulles, une fois chacune). */
+  const coach = profile.data.stats.games < 3;
   // svelte-ignore state_referenced_locally
   const play: PlayScreen = { name: "play", ...props };
 
@@ -113,7 +115,7 @@
     <button class="snd" onclick={() => sound.toggle()} aria-label={sound.on ? "Couper le son" : "Activer le son"}><Icon name={sound.on ? "sound" : "mute"} /></button>
   </header>
   {#key i}
-    <Round {q} {result} {startedAt} {history} combo={comboNow} onsubmit={submit} paused={!!sheet} km={result ? roundXp(result, comboNow) : undefined}
+    <Round {q} {result} {startedAt} {history} combo={comboNow} onsubmit={submit} paused={!!sheet} km={result ? roundXp(result, comboNow) : undefined} {coach}
       answerMode={play.config.switchable ? answerMode : undefined} onmode={play.config.switchable ? setMode : undefined}>
       {#snippet action()}<button class="btn blue big" onclick={next}>{i + 1 >= questions.length ? "Voir mes récompenses" : "Suivant"} <kbd>↵</kbd></button>{/snippet}
     </Round>
